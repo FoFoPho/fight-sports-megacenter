@@ -2,6 +2,8 @@
 
 const ET_OFFSET = -5; // UTC-5 (ET, approximate; doesn't handle DST precisely)
 
+let currentEvents = [];
+
 function fmtDate(isoStr) {
   if (!isoStr) return null;
   try {
@@ -70,15 +72,37 @@ function buildEventCard(event) {
   const dateObj = fmtDate(event.date_obj);
   const pastCls = isPast(dateObj) ? " past" : "";
   const color   = event.color || "#455a64";
-  const time    = dateObj ? timeStr(dateObj) : (event.date_str || "");
   const bcastHtml = makeBroadcastChip(event.broadcast);
+
+  const mainCardObj = fmtDate(event.main_card_time);
+  let timeHtml;
+  if (mainCardObj) {
+    timeHtml = `
+      <span class="meta-time">Prelims ${escHtml(timeStr(dateObj))}</span>
+      <span class="meta-time">Main Card ${escHtml(timeStr(mainCardObj))}</span>
+    `;
+  } else {
+    const time = dateObj ? timeStr(dateObj) : (event.date_str || "");
+    timeHtml = time ? `<span class="meta-time">${escHtml(time)}</span>` : "";
+  }
 
   const headlinerHtml = event.headliner
     ? `<div class="headliner">${escHtml(event.headliner)}</div>`
     : "";
 
-  const cardBtnHtml = event.tapology_url
-    ? `<button class="full-card-btn" onclick="showCard('${escAttr(event.tapology_url)}', '${escAttr(event.name)}')">Full Card</button>`
+  const idx = currentEvents.indexOf(event);
+  const hasCard = (event.card && event.card.length) || event.description;
+  const cardBtnHtml = hasCard
+    ? `<button class="full-card-btn" onclick="showCard(${idx})">Full Card</button>`
+    : "";
+
+  const watchUrl = event.watch_url || (event.broadcast && event.broadcast.url);
+  const watchBtnHtml = watchUrl
+    ? `<a class="watch-btn" href="${escAttr(watchUrl)}" target="_blank" rel="noopener">▶ Watch</a>`
+    : "";
+
+  const posterHtml = event.poster
+    ? `<img class="event-poster" src="${escAttr(event.poster)}" alt="" loading="lazy" />`
     : "";
 
   const orgLabel = event.org || "Event";
@@ -86,16 +110,18 @@ function buildEventCard(event) {
   return `
     <div class="event-card${pastCls}">
       <div class="card-top">
+        ${posterHtml}
         <div class="card-left">
           <span class="org-badge" style="background:${color}">${escHtml(orgLabel)}</span>
           <div class="event-name" title="${escAttr(event.name)}">${escHtml(event.name)}</div>
           ${headlinerHtml}
           <div class="card-meta">
-            ${time ? `<span class="meta-time">${escHtml(time)}</span>` : ""}
+            ${timeHtml}
             ${bcastHtml}
           </div>
         </div>
         <div class="card-actions">
+          ${watchBtnHtml}
           ${cardBtnHtml}
         </div>
       </div>
@@ -122,6 +148,7 @@ function groupByDate(events) {
 
 function renderEvents(events) {
   const container = document.getElementById("events-container");
+  currentEvents = events || [];
 
   if (!events || events.length === 0) {
     container.innerHTML = `<div class="empty-state">No events found in the next 14 days.</div>`;
@@ -197,35 +224,33 @@ function updateLastUpdated(isoStr) {
 
 // ── Full card modal ──
 
-async function showCard(tapologyPath, eventName) {
+function showCard(idx) {
+  const event = currentEvents[idx];
+  if (!event) return;
+
   const modal   = document.getElementById("card-modal");
   const title   = document.getElementById("modal-title");
   const content = document.getElementById("modal-card-content");
 
-  title.textContent = eventName;
-  content.innerHTML = `<div class="loading"><div class="spinner"></div></div>`;
+  title.textContent = event.name;
+  renderCard(content, event.card, event.description);
   modal.classList.remove("hidden");
-
-  // tapologyPath: "/fightcenter/events/12345-..."
-  const apiPath = tapologyPath.replace(/^\//, "");
-  try {
-    const res  = await fetch(`/api/card/${apiPath}`);
-    const data = await res.json();
-    renderCard(content, data.card);
-  } catch (err) {
-    content.innerHTML = `<p class="no-card-msg">Could not load fight card.</p>`;
-  }
 }
 
-function renderCard(container, bouts) {
+function renderCard(container, bouts, description) {
   if (!bouts || bouts.length === 0) {
-    container.innerHTML = `<p class="no-card-msg">Fight card not yet announced or unavailable.</p>`;
+    if (description) {
+      container.innerHTML = `<p class="card-description">${escHtml(description)}</p>`;
+    } else {
+      container.innerHTML = `<p class="no-card-msg">Fight card not yet announced or unavailable.</p>`;
+    }
     return;
   }
 
   let html = "";
   bouts.forEach((bout, i) => {
-    const isMain = i === 0;
+    // Sources list bouts chronologically (opener first, main event last).
+    const isMain = i === bouts.length - 1;
     const wc = bout.weight_class ? `<span class="weight-class">${escHtml(bout.weight_class)}</span>` : "";
     html += `
       <div class="bout-row">

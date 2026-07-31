@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 import re
 import time
 
+from .broadcast import parse_broadcast
+
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -77,31 +79,6 @@ SPORT_KEYWORDS = {
     " bjj ": "BJJ",
 }
 
-# Broadcast link mappings
-BROADCAST_LINKS = {
-    "espn+":        "https://plus.espn.com",
-    "espn":         "https://www.espn.com",
-    "paramount+":   "https://www.paramountplus.com",
-    "dazn":         "https://www.dazn.com",
-    "ufc fight pass": "https://ufcfightpass.com",
-    "fight pass":   "https://ufcfightpass.com",
-    "max":          "https://www.max.com",
-    "showtime":     "https://www.sho.com",
-    "prime video":  "https://www.amazon.com/primevideo",
-    "amazon":       "https://www.amazon.com/primevideo",
-    "youtube":      "https://www.youtube.com",
-    "fite":         "https://www.fite.tv",
-    "fite tv":      "https://www.fite.tv",
-    "flo":          "https://www.flograppling.com",
-    "flograppling": "https://www.flograppling.com",
-    "one+ app":     "https://www.onefc.com",
-    "one app":      "https://www.onefc.com",
-    "netflix":      "https://www.netflix.com",
-    "cable/sat":    None,
-    "ppv":          None,
-}
-
-
 def detect_org(name: str) -> str | None:
     for pattern, org in ORG_PATTERNS:
         if re.search(pattern, name, re.IGNORECASE):
@@ -112,23 +89,6 @@ def detect_org(name: str) -> str | None:
 def is_boxing_p4p(name: str) -> bool:
     low = name.lower()
     return any(f in low for f in BOXING_P4P)
-
-
-def parse_broadcast(raw: str) -> dict:
-    """Return {label, url} for the broadcast string."""
-    if not raw:
-        return {"label": None, "url": None}
-    raw = raw.strip()
-    # Strip "Stream on " prefix
-    label = re.sub(r'^stream\s+on\s+', '', raw, flags=re.IGNORECASE).strip()
-    # Find matching link
-    low = label.lower()
-    url = None
-    for key, link in BROADCAST_LINKS.items():
-        if key in low:
-            url = link
-            break
-    return {"label": label, "url": url}
 
 
 def parse_tapology_date(text: str) -> datetime | None:
@@ -239,8 +199,12 @@ def _build_event(name: str, href: str, date_str: str, date_obj: datetime | None,
         "org": org,
         "date_str": date_str,
         "date_obj": date_obj.isoformat() if date_obj else None,
+        "main_card_time": None,
         "headliner": headliner,
         "broadcast": broadcast,
+        "watch_url": broadcast.get("url"),
+        "poster": None,
+        "description": None,
         "tapology_url": href,
         "boxing_p4p": boxing_flag,
         "card": [],

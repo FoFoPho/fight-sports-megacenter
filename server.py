@@ -8,7 +8,7 @@ import time
 import threading
 from datetime import datetime
 from flask import Flask, jsonify, render_template, request
-from scrapers import aggregator, tapology
+from scrapers import aggregator
 
 app = Flask(__name__,
             template_folder="templates",
@@ -58,14 +58,6 @@ def api_events():
     force = request.args.get("refresh") == "1"
     events = _get_events(force=force)
     return jsonify({"events": events, "fetched_at": datetime.now().isoformat()})
-
-
-@app.route("/api/card/<path:event_path>")
-def api_card(event_path):
-    """Fetch the full fight card for an event (on demand)."""
-    path = "/" + event_path
-    card = tapology.scrape_event_card(path)
-    return jsonify({"card": card})
 
 
 @app.route("/api/refresh")

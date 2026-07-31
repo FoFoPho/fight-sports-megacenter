@@ -15,6 +15,8 @@ HEADERS = {
     ),
 }
 
+WATCH_URL = "https://adcombat.com/adcc-events/"
+
 
 def fetch_events() -> list[dict]:
     try:
@@ -46,13 +48,20 @@ def fetch_events() -> list[dict]:
             except ValueError:
                 pass
 
+        img_el = article.select_one("img")
+        poster = img_el.get("src") if img_el else None
+
         events.append({
             "name": name,
             "org": "ADCC",
             "date_str": date_str,
             "date_obj": date_obj.isoformat() if date_obj else None,
+            "main_card_time": None,
             "headliner": "",
             "broadcast": {"label": None, "url": None},
+            "watch_url": WATCH_URL,
+            "poster": poster,
+            "description": None,
             "tapology_url": None,
             "boxing_p4p": False,
             "card": [],

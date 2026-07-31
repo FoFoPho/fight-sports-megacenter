@@ -118,7 +118,7 @@ def fetch_all(days_back: int = 2, days_ahead: int = 14) -> list[dict]:
 
     # Gather from all sources
     tap_events = tapology.fetch_events(days_back, days_ahead)
-    espn_events = espn.fetch_ufc_events()
+    espn_events = espn.fetch_events(days_back, days_ahead)
     adcc_events = adcc.fetch_events()
     sportsdb_events = sportsdb.fetch_events()
 
