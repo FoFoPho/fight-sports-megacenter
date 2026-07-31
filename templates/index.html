@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fight Sports Megacenter</title>
+  <link rel="icon" type="image/png" href="/static/icon.png" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="/static/icon.png" class="brand-icon-img" alt="" />
+        <span class="brand-name">Fight Sports Megacenter</span>
+      </div>
+      <div class="header-right">
+        <span id="window-label" class="window-label"></span>
+        <span id="last-updated" class="last-updated"></span>
+        <button id="refresh-btn" class="refresh-btn" onclick="refresh()">↻ Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Fetching upcoming fights…</p>
+    </div>
+    <div id="events-container" class="events-container hidden"></div>
+    <div id="error-msg" class="error-msg hidden">
+      <p>Could not load events. Check your internet connection and <button onclick="refresh()">try again</button>.</p>
+    </div>
+  </main>
+
+  <!-- Full card modal -->
+  <div id="card-modal" class="modal hidden" onclick="closeModal(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      </div>
+      <div id="modal-card-content" class="modal-card-content">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
