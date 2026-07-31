@@ -4,7 +4,7 @@ Aggregates data from all sources, deduplicates, and ranks by org priority + date
 
 import re
 from datetime import datetime, timedelta
-from . import tapology, espn, adcc
+from . import tapology, espn, adcc, sportsdb
 
 # Only show events from these organizations (or boxing P4P fights)
 TARGET_ORGS = {
@@ -120,8 +120,9 @@ def fetch_all(days_back: int = 2, days_ahead: int = 14) -> list[dict]:
     tap_events = tapology.fetch_events(days_back, days_ahead)
     espn_events = espn.fetch_ufc_events()
     adcc_events = adcc.fetch_events()
+    sportsdb_events = sportsdb.fetch_events()
 
-    raw = tap_events + espn_events + adcc_events
+    raw = tap_events + espn_events + adcc_events + sportsdb_events
 
     # Filter: must be a target org (or boxing P4P, or Netflix broadcast), and within the date window
     filtered = []
